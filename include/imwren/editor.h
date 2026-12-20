@@ -118,6 +118,7 @@ namespace ImWren
 		std::string file;
 		bool wren{ false };
 		bool readOnly{ false };
+		bool loaded{ false }; // has its text: until then its breakpoints stay with the session
 		size_t savedUndo{ 0 };
 		TextEditor editor{};
 	};

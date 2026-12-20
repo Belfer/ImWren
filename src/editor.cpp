@@ -41,8 +41,7 @@ namespace ImWren
 		if (wren)
 			editor.SetLineDecorator(2, [this](TextEditor::Decorator& dec) { Gutter(dec); });
 		session.documents.push_back(this);
-		session.ApplyBreakpoints(*this);
-		session.ApplyMarkers(*this);
+		// Its breakpoints go on its lines once it has them (SetText, or the first Render)
 	}
 
 	Document::~Document()
@@ -61,6 +60,7 @@ namespace ImWren
 	{
 		session.Sync(); // its breakpoints, as they are on its lines now
 		editor.SetText(text);
+		loaded = true;
 		session.ApplyBreakpoints(*this);
 		session.ApplyMarkers(*this);
 		savedUndo = editor.GetUndoIndex();
@@ -94,6 +94,13 @@ namespace ImWren
 
 	void Document::Render(const char* id, const ImVec2& size)
 	{
+		if (!loaded) // shown without SetText: an empty or new file
+		{
+			loaded = true;
+			session.ApplyBreakpoints(*this);
+			session.ApplyMarkers(*this);
+		}
+
 		// Paused, hovering a name shows its value
 		if (wren && session.debugger.IsPaused())
 		{
@@ -193,7 +200,7 @@ namespace ImWren
 	{
 		for (Document* d : documents)
 		{
-			if (!d->wren)
+			if (!d->wren || !d->loaded) // no lines yet: the session keeps its breakpoints
 				continue;
 			auto lines = doc_breakpoints(*d);
 			if (lines.empty())
@@ -221,7 +228,7 @@ namespace ImWren
 
 	void Session::ApplyBreakpoints(Document& d)
 	{
-		if (!d.wren)
+		if (!d.wren || !d.loaded)
 			return;
 		auto it = breakpoints.find(d.file);
 		if (it != breakpoints.end())
@@ -254,10 +261,11 @@ namespace ImWren
 	{
 		if (line <= 0)
 			return;
-		if (Document* d = Find(file))
+		Document* d = Find(file);
+		if (d && !d->wren)
+			return;
+		if (d && d->loaded)
 		{
-			if (!d->wren)
-				return;
 			const size_t l = (size_t)(line - 1);
 			d->editor.SetUserData(l, d->editor.GetUserData(l) ? nullptr : (void*)1);
 		}

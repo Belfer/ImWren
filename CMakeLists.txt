@@ -1,0 +1,117 @@
+cmake_minimum_required (VERSION 3.22)
+
+project (ImWren VERSION 0.1.0 LANGUAGES C CXX)
+
+set (IMWREN_TOP_LEVEL OFF)
+if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    set (IMWREN_TOP_LEVEL ON)
+endif ()
+
+option (IMWREN_BUILD_UI "Build the ImGui editor and debug panel (ImWren::ImWren); OFF builds just the VM and the debugger" ON)
+option (IMWREN_FETCH_DEPS "Download Dear ImGui and ImGuiColorTextEdit when their targets do not exist" ${IMWREN_TOP_LEVEL})
+option (IMWREN_BUILD_EXAMPLE "Build the example (GLFW + OpenGL 3)" ${IMWREN_TOP_LEVEL})
+set (IMWREN_IMGUI_TARGET "imgui" CACHE STRING "Your Dear ImGui target (1.92 or newer)")
+set (IMWREN_TEXTEDITOR_TARGET "ImGuiColorTextEdit" CACHE STRING "Your ImGuiColorTextEdit target (goossens/ImGuiColorTextEdit)")
+
+# ---- Wren, with the debugger hooks (wren/patches/debugger.patch) -----------------------------
+
+add_library (imwren_wren STATIC
+    wren/src/optional/wren_opt_meta.c
+    wren/src/optional/wren_opt_random.c
+    wren/src/vm/wren_compiler.c
+    wren/src/vm/wren_core.c
+    wren/src/vm/wren_debug.c
+    wren/src/vm/wren_primitive.c
+    wren/src/vm/wren_utils.c
+    wren/src/vm/wren_value.c
+    wren/src/vm/wren_vm.c
+)
+add_library (ImWren::Wren ALIAS imwren_wren)
+# vm/ is public too: the debugger (and hosts that need them) read the VM's internals
+target_include_directories (imwren_wren PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/wren/src/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/wren/src/optional"
+    "${CMAKE_CURRENT_SOURCE_DIR}/wren/src/vm"
+)
+if (MSVC)
+    target_compile_definitions (imwren_wren PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif ()
+if (UNIX)
+    target_link_libraries (imwren_wren PUBLIC m)
+endif ()
+
+# ---- The debugger (no ImGui) ------------------------------------------------------------------
+
+add_library (imwren_debugger STATIC src/debugger.cpp include/imwren/debugger.h)
+add_library (ImWren::Debugger ALIAS imwren_debugger)
+target_include_directories (imwren_debugger PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries (imwren_debugger PUBLIC imwren_wren)
+target_compile_features (imwren_debugger PUBLIC cxx_std_17)
+
+# ---- The editor and debug panel ---------------------------------------------------------------
+
+if (IMWREN_BUILD_UI)
+    include (FetchContent)
+
+    if (NOT TARGET ${IMWREN_IMGUI_TARGET})
+        if (NOT IMWREN_FETCH_DEPS)
+            message (FATAL_ERROR "ImWren: no target '${IMWREN_IMGUI_TARGET}'. Add Dear ImGui first and set IMWREN_IMGUI_TARGET, or turn on IMWREN_FETCH_DEPS.")
+        endif ()
+        FetchContent_Declare (imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG v1.93.1-docking GIT_SHALLOW ON)
+        FetchContent_MakeAvailable (imgui)
+        add_library (${IMWREN_IMGUI_TARGET} STATIC
+            ${imgui_SOURCE_DIR}/imgui.cpp
+            ${imgui_SOURCE_DIR}/imgui_demo.cpp
+            ${imgui_SOURCE_DIR}/imgui_draw.cpp
+            ${imgui_SOURCE_DIR}/imgui_tables.cpp
+            ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+            ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp
+        )
+        target_include_directories (${IMWREN_IMGUI_TARGET} PUBLIC ${imgui_SOURCE_DIR})
+        set (IMWREN_IMGUI_DIR ${imgui_SOURCE_DIR})
+    endif ()
+
+    if (NOT TARGET ${IMWREN_TEXTEDITOR_TARGET})
+        if (NOT IMWREN_FETCH_DEPS)
+            message (FATAL_ERROR "ImWren: no target '${IMWREN_TEXTEDITOR_TARGET}'. Add ImGuiColorTextEdit first and set IMWREN_TEXTEDITOR_TARGET, or turn on IMWREN_FETCH_DEPS.")
+        endif ()
+        FetchContent_Declare (ImGuiColorTextEdit GIT_REPOSITORY https://github.com/goossens/ImGuiColorTextEdit.git
+            GIT_TAG 17981ba721317e27b84f5c0e1db7b9c53a1cdb55)
+        FetchContent_MakeAvailable (ImGuiColorTextEdit)
+        add_library (${IMWREN_TEXTEDITOR_TARGET} STATIC ${imguicolortextedit_SOURCE_DIR}/TextEditor.cpp)
+        target_include_directories (${IMWREN_TEXTEDITOR_TARGET} PUBLIC ${imguicolortextedit_SOURCE_DIR})
+        target_link_libraries (${IMWREN_TEXTEDITOR_TARGET} PUBLIC ${IMWREN_IMGUI_TARGET})
+        target_compile_features (${IMWREN_TEXTEDITOR_TARGET} PUBLIC cxx_std_17)
+        if (MSVC)
+            target_compile_options (${IMWREN_TEXTEDITOR_TARGET} PRIVATE /utf-8)
+        endif ()
+    endif ()
+
+    add_library (imwren STATIC
+        src/language.cpp
+        src/editor.cpp
+        src/debug_panel.cpp
+        include/imwren/imwren.h
+        include/imwren/language.h
+        include/imwren/editor.h
+    )
+    add_library (ImWren::ImWren ALIAS imwren)
+    target_link_libraries (imwren PUBLIC imwren_debugger ${IMWREN_IMGUI_TARGET} ${IMWREN_TEXTEDITOR_TARGET})
+    if (MSVC)
+        target_compile_options (imwren PRIVATE /utf-8)
+    endif ()
+endif ()
+
+# ---- Tests and example ------------------------------------------------------------------------
+
+option (IMWREN_BUILD_TESTS "Build the debugger tests" ${IMWREN_TOP_LEVEL})
+if (IMWREN_BUILD_TESTS)
+    enable_testing ()
+    add_executable (imwren_debugger_test tests/debugger_test.cpp)
+    target_link_libraries (imwren_debugger_test PRIVATE imwren_debugger)
+    add_test (NAME debugger COMMAND imwren_debugger_test)
+endif ()
+
+if (IMWREN_BUILD_EXAMPLE AND IMWREN_BUILD_UI)
+    add_subdirectory (example)
+endif ()

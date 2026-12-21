@@ -32,6 +32,13 @@ target_link_libraries (game PRIVATE ImWren::ImWren)   # or ImWren::Debugger with
 
 With `IMWREN_FETCH_DEPS=ON` (the default when ImWren is the top-level project), it downloads ImGui and ImGuiColorTextEdit itself.
 
+ImWren builds Wren itself (from the fork above) unless you give it yours. If your project already builds a Wren with the debugger hooks, set `IMWREN_WREN_TARGET` to that target before `add_subdirectory`. Its include directories must have `wren.h` and Wren's `src/vm` headers, which the debugger reads:
+
+```cmake
+set (IMWREN_WREN_TARGET wren)   # a Wren built from Belfer/wren, branch debugger-hooks
+add_subdirectory (ImWren)
+```
+
 ### The host side
 
 Only calls made through `Debugger::Call()` can stop. A paused call waits on its fiber until you `Resume()` it, so make that call from the same place in your frame:

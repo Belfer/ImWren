@@ -2,9 +2,9 @@
 
 // ImWren::Debugger: breakpoints, stepping and variable inspection for a Wren VM.
 //
-// This part has no ImGui in it. It needs the Wren VM from this repository (wren/), which adds
-// a line hook, suspend/resume of a call, a pause at uncaught runtime errors, and the names of
-// locals, upvalues and fields (see wren/patches/debugger.patch).
+// This part has no ImGui in it. It needs a Wren VM with the debugger hooks (for now the fork
+// at github.com/Belfer/wren, branch debugger-hooks), which adds a line hook, suspend/resume of a
+// call, a pause at uncaught runtime errors, and the names of locals, upvalues and fields.
 //
 //     ImWren::Debugger dbg;
 //     WrenConfiguration config;

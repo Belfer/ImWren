@@ -8,13 +8,13 @@ A script editor and debugger for [Wren](https://wren.io), made for [Dear ImGui](
 - **Inspection**: the call stack, locals, captured variables (including static fields) and module variables. Lists, maps and instances expand lazily, and instance fields show their real names. Foreign objects can show readable values through formatters. While paused, hovering a name in the editor shows its value.
 - **Break on errors**: pauses at an uncaught runtime error with every value still in reach, before the error aborts the call.
 
-It runs on a lightly patched Wren VM (0.4.0, vendored in `wren/`). The patch adds a line hook, suspending and resuming a call, a pause at uncaught errors, and the names of locals, upvalues and fields. It is in [`wren/patches/debugger.patch`](wren/patches/debugger.patch), about 470 lines on top of upstream `c2a75f1`.
+It needs a few debugger hooks in the Wren VM: a line hook, suspending and resuming a call, a pause at uncaught errors, and the names of locals, upvalues and fields. Until they are merged into [wren-lang/wren](https://github.com/wren-lang/wren), CMake fetches Wren from the fork that carries them, [Belfer/wren](https://github.com/Belfer/wren/tree/debugger-hooks) (branch `debugger-hooks`, about 250 lines on top of upstream `main`). `IMWREN_WREN_REPOSITORY` and `IMWREN_WREN_TAG` choose the repository and commit; to build against a local Wren checkout, set `FETCHCONTENT_SOURCE_DIR_WREN` to its path.
 
 ## Pieces
 
 | Target | Header | What |
 | --- | --- | --- |
-| `ImWren::Wren` | `wren.h` | The patched VM |
+| `ImWren::Wren` | `wren.h` | The Wren VM, with the debugger hooks |
 | `ImWren::Debugger` | `imwren/debugger.h` | Breakpoints, stepping and inspection. No ImGui. |
 | `ImWren::ImWren` | `imwren/imwren.h` | `Document` (a script in an editor) and `Session` (breakpoints, markers, the debug panel) |
 
@@ -121,4 +121,4 @@ ctest --test-dir build                # the debugger, without a UI
 
 ## Licence
 
-MIT. Wren is MIT too (`wren/LICENSE`).
+MIT. Wren is MIT too.

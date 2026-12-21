@@ -13,25 +13,46 @@ option (IMWREN_BUILD_EXAMPLE "Build the example (GLFW + OpenGL 3)" ${IMWREN_TOP_
 set (IMWREN_IMGUI_TARGET "imgui" CACHE STRING "Your Dear ImGui target (1.92 or newer)")
 set (IMWREN_TEXTEDITOR_TARGET "ImGuiColorTextEdit" CACHE STRING "Your ImGuiColorTextEdit target (goossens/ImGuiColorTextEdit)")
 
-# ---- Wren, with the debugger hooks (wren/patches/debugger.patch) -----------------------------
+# ---- Wren, with the debugger hooks ------------------------------------------------------------
+#
+# The debugger needs hooks that upstream Wren does not have yet. Until they are merged into
+# wren-lang/wren, ImWren builds Wren from a fork that carries them (branch debugger-hooks).
+# To build against a local Wren checkout instead, set FETCHCONTENT_SOURCE_DIR_WREN to its path.
+
+include (FetchContent)
+
+set (IMWREN_WREN_REPOSITORY "https://github.com/Belfer/wren.git" CACHE STRING "Git repository of a Wren with the debugger hooks")
+set (IMWREN_WREN_TAG "f2e6a12f" CACHE STRING "Commit, tag or branch of IMWREN_WREN_REPOSITORY to build")
+
+FetchContent_Declare (wren GIT_REPOSITORY ${IMWREN_WREN_REPOSITORY} GIT_TAG ${IMWREN_WREN_TAG})
+FetchContent_MakeAvailable (wren)
+
+if (NOT EXISTS "${wren_SOURCE_DIR}/src/vm/wren_vm.c")
+    message (FATAL_ERROR "ImWren: '${wren_SOURCE_DIR}' is not a Wren source tree.")
+endif ()
+file (STRINGS "${wren_SOURCE_DIR}/src/include/wren.h" IMWREN_WREN_HAS_HOOKS REGEX "debugLineFn")
+if (NOT IMWREN_WREN_HAS_HOOKS)
+    message (FATAL_ERROR "ImWren: the Wren in '${wren_SOURCE_DIR}' has no debugger hooks. "
+        "Use ${IMWREN_WREN_REPOSITORY} at a commit that has them (IMWREN_WREN_TAG).")
+endif ()
 
 add_library (imwren_wren STATIC
-    wren/src/optional/wren_opt_meta.c
-    wren/src/optional/wren_opt_random.c
-    wren/src/vm/wren_compiler.c
-    wren/src/vm/wren_core.c
-    wren/src/vm/wren_debug.c
-    wren/src/vm/wren_primitive.c
-    wren/src/vm/wren_utils.c
-    wren/src/vm/wren_value.c
-    wren/src/vm/wren_vm.c
+    ${wren_SOURCE_DIR}/src/optional/wren_opt_meta.c
+    ${wren_SOURCE_DIR}/src/optional/wren_opt_random.c
+    ${wren_SOURCE_DIR}/src/vm/wren_compiler.c
+    ${wren_SOURCE_DIR}/src/vm/wren_core.c
+    ${wren_SOURCE_DIR}/src/vm/wren_debug.c
+    ${wren_SOURCE_DIR}/src/vm/wren_primitive.c
+    ${wren_SOURCE_DIR}/src/vm/wren_utils.c
+    ${wren_SOURCE_DIR}/src/vm/wren_value.c
+    ${wren_SOURCE_DIR}/src/vm/wren_vm.c
 )
 add_library (ImWren::Wren ALIAS imwren_wren)
 # vm/ is public too: the debugger (and hosts that need them) read the VM's internals
 target_include_directories (imwren_wren PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/wren/src/include"
-    "${CMAKE_CURRENT_SOURCE_DIR}/wren/src/optional"
-    "${CMAKE_CURRENT_SOURCE_DIR}/wren/src/vm"
+    "${wren_SOURCE_DIR}/src/include"
+    "${wren_SOURCE_DIR}/src/optional"
+    "${wren_SOURCE_DIR}/src/vm"
 )
 if (MSVC)
     target_compile_definitions (imwren_wren PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -51,7 +72,6 @@ target_compile_features (imwren_debugger PUBLIC cxx_std_17)
 # ---- The editor and debug panel ---------------------------------------------------------------
 
 if (IMWREN_BUILD_UI)
-    include (FetchContent)
 
     if (NOT TARGET ${IMWREN_IMGUI_TARGET})
         if (NOT IMWREN_FETCH_DEPS)

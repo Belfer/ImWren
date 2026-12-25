@@ -16,13 +16,15 @@ set (IMWREN_TEXTEDITOR_TARGET "ImGuiColorTextEdit" CACHE STRING "Your ImGuiColor
 # ---- Wren, with the debugger hooks ------------------------------------------------------------
 #
 # The debugger needs hooks that upstream Wren does not have yet. Until they are merged into
-# wren-lang/wren, ImWren builds Wren from a fork that carries them (branch debugger-hooks).
+# wren-lang/wren, ImWren builds Wren from a fork that carries them: branch dev of Belfer/wren,
+# which is upstream main plus every feature of the fork (debugger hooks, GC fixes, WeakRef,
+# signals). ImWren's stable branch pins the near-vanilla branch imwren instead.
 # To build against a local Wren checkout instead, set FETCHCONTENT_SOURCE_DIR_WREN to its path.
 # If your project already builds a Wren with the hooks, set IMWREN_WREN_TARGET to its target.
 
 set (IMWREN_WREN_TARGET "" CACHE STRING "Your Wren target, with the debugger hooks and src/vm among its include directories; empty builds Wren from IMWREN_WREN_REPOSITORY")
 set (IMWREN_WREN_REPOSITORY "https://github.com/Belfer/wren.git" CACHE STRING "Git repository of a Wren with the debugger hooks")
-set (IMWREN_WREN_TAG "f2e6a12f" CACHE STRING "Commit, tag or branch of IMWREN_WREN_REPOSITORY to build")
+set (IMWREN_WREN_TAG "0cc8f85c" CACHE STRING "Commit, tag or branch of IMWREN_WREN_REPOSITORY to build")
 
 if (IMWREN_WREN_TARGET)
     if (NOT TARGET ${IMWREN_WREN_TARGET})
@@ -48,7 +50,7 @@ if (IMWREN_WREN_TARGET)
         file (STRINGS "${_imwren_wren_h}" _imwren_wren_hooks REGEX "debugLineFn")
         if (NOT _imwren_wren_hooks)
             message (FATAL_ERROR "ImWren: the Wren of target '${IMWREN_WREN_TARGET}' (${_imwren_wren_h}) has no debugger hooks. "
-                "Build it from ${IMWREN_WREN_REPOSITORY} (branch debugger-hooks), or leave IMWREN_WREN_TARGET empty.")
+                "Build it from ${IMWREN_WREN_REPOSITORY} (branch dev), or leave IMWREN_WREN_TARGET empty.")
         endif ()
     endif ()
     if (NOT _imwren_wren_vm_h AND NOT _imwren_wren_unknown)

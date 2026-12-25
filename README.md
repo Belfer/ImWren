@@ -8,7 +8,7 @@ A script editor and debugger for [Wren](https://wren.io), made for [Dear ImGui](
 - **Inspection**: the call stack, locals, captured variables (including static fields) and module variables. Lists, maps and instances expand lazily, and instance fields show their real names. Foreign objects can show readable values through formatters. While paused, hovering a name in the editor shows its value.
 - **Break on errors**: pauses at an uncaught runtime error with every value still in reach, before the error aborts the call.
 
-It needs a few debugger hooks in the Wren VM: a line hook, suspending and resuming a call, a pause at uncaught errors, and the names of locals, upvalues and fields. Until they are merged into [wren-lang/wren](https://github.com/wren-lang/wren), CMake fetches Wren from the fork that carries them, [Belfer/wren](https://github.com/Belfer/wren/tree/debugger-hooks) (branch `debugger-hooks`, about 250 lines on top of upstream `main`). `IMWREN_WREN_REPOSITORY` and `IMWREN_WREN_TAG` choose the repository and commit; to build against a local Wren checkout, set `FETCHCONTENT_SOURCE_DIR_WREN` to its path.
+It needs a few debugger hooks in the Wren VM: a line hook, suspending and resuming a call, a pause at uncaught errors, and the names of locals, upvalues and fields. Until they are merged into [wren-lang/wren](https://github.com/wren-lang/wren), CMake fetches Wren from the fork that carries them, [Belfer/wren](https://github.com/Belfer/wren/tree/imwren) (branch `imwren`: upstream `main` plus the debugger hooks and GC fixes, and nothing else; ImWren's `main` branch uses [`dev`](https://github.com/Belfer/wren/tree/dev), which adds the fork's other features). `IMWREN_WREN_REPOSITORY` and `IMWREN_WREN_TAG` choose the repository and commit; to build against a local Wren checkout, set `FETCHCONTENT_SOURCE_DIR_WREN` to its path.
 
 ## Pieces
 
@@ -35,7 +35,7 @@ With `IMWREN_FETCH_DEPS=ON` (the default when ImWren is the top-level project), 
 ImWren builds Wren itself (from the fork above) unless you give it yours. If your project already builds a Wren with the debugger hooks, set `IMWREN_WREN_TARGET` to that target before `add_subdirectory`. Its include directories must have `wren.h` and Wren's `src/vm` headers, which the debugger reads:
 
 ```cmake
-set (IMWREN_WREN_TARGET wren)   # a Wren built from Belfer/wren, branch debugger-hooks
+set (IMWREN_WREN_TARGET wren)   # a Wren built from Belfer/wren, branch imwren
 add_subdirectory (ImWren)
 ```
 

@@ -24,7 +24,7 @@ set (IMWREN_TEXTEDITOR_TARGET "ImGuiColorTextEdit" CACHE STRING "Your ImGuiColor
 
 set (IMWREN_WREN_TARGET "" CACHE STRING "Your Wren target, with the debugger hooks and src/vm among its include directories; empty builds Wren from IMWREN_WREN_REPOSITORY")
 set (IMWREN_WREN_REPOSITORY "https://github.com/Belfer/wren.git" CACHE STRING "Git repository of a Wren with the debugger hooks")
-set (IMWREN_WREN_TAG "0cc8f85c" CACHE STRING "Commit, tag or branch of IMWREN_WREN_REPOSITORY to build")
+set (IMWREN_WREN_TAG "1c8bf8d1" CACHE STRING "Commit, tag or branch of IMWREN_WREN_REPOSITORY to build")
 
 if (IMWREN_WREN_TARGET)
     if (NOT TARGET ${IMWREN_WREN_TARGET})
